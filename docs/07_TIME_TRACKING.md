@@ -1,0 +1,41 @@
+# 07 — Time tracking, timer engine and audit correction
+
+## S-01 State machine [Retained] — R1
+
+Raw state: idle (no active record) → active → completed. No paused or cancelled raw state. A break is a stop or switch to another commitment such as Personal & Rest. Completion here means the session ended, not that the task succeeded. Duration = effective end minus effective start, never an incrementing stored counter. While running, use current instant as provisional end. Start/stop require a successful authenticated server request. A committed active session continues even if the browser closes or loses connectivity.
+
+StartSession(commitmentId, roleId?, taskId?, planBlockId?, expectedActiveSessionId, commandId): validate all references and active parent states first. In a single PostgreSQL transaction under an owner-scoped lock, read the current active session, capture one server UTC instant `t`, if active finish it at t, create a new active session at t with client UUID, persist metadata and a command receipt. No confirmation for normal switching. On invalid new selection, transaction does not stop the old session. If t is earlier than active start due to clock change, refuse switch and offer clock correction; never write negative duration. Same command ID retried returns same result. An explicit new start against the same commitment is permitted; duplicate transport/UI dispatch with same command ID is not. One active row per owner globally, protected by a partial unique index and owner-scoped transaction lock. Require the expected active session ID (or null) on switching; stale tabs must refresh before changing the current timer.
+
+StopSession(sessionId, commandId): if already stopped by same request, return previous result; stale request must not stop a different current session. Capture server UTC now, validate nonnegative interval, persist completed state plus command receipt atomically. Owner may add notes or leave blank. If server time is earlier than the start, reject and report the error; never silently invent a timestamp. Zero-length records are allowed but contribute zero. Stop never changes task completion.
+
+ChangeActiveTask(sessionId, taskId|null): validate session active, compatible task and parent. Modify task snapshot/reference without changing start time. R1 follows v2 final-task attribution: all session time attributed to final selected task, including previously spent minutes; report this limitation. To record exact task durations, use explicit stop/start even within same commitment. R2 optional segment model requires separately approved schema/test migration; do not store both final and segment totals as additive time. Changing commitment or role always switches sessions, because historical category intervals must remain distinct.
+
+## S-02 Active timer and recovery [Retained]
+
+Timer ticks are presentation/read-model refresh only; no DB write per second. Compute elapsed from persisted start on startup, resume, visibility change, tab reload, process kill, reboot. App closed/OS suspended does not mean work ended; active record continues until explicit stop/switch or conflict resolution. No persistent background stopwatch loop is required. When a very long session is detected (proposed configurable threshold 4h, default advisory only), flag for review without auto-stopping or declaring it incorrect. For display use server time offset or monotonic elapsed while open, and refresh on resume. Device clock changes cannot alter persisted server timestamps. Active elapsed is provisional and never counted as finalized actual without a label.
+
+## S-03 Manual/backdated entry [Expanded] — R1
+
+Owner selects commitment, optional role/task, start and end, reason/notes; both endpoints required, end > start, end <= now. Civil inputs are converted using explicit timezone; ambiguous DST times require choosing offset and nonexistent local time is rejected. Save as completed raw record with source `manual`; keep created_at as entry time, not actual start. Historical inactive commitment/role allowed with confirmation; task may be historical if compatible. Warn on overlap with existing effective intervals or active session, reject by default and offer correction or explicit conflict review. Do not infer time from schedule. Backfill unknown interval by using its bounds or a subset. Save atomically on the server. Edit by correction only.
+
+## S-04 Correction model [Changed from v2] — R1
+
+Source v2 prohibited editing completed timestamps/commitment and deleting completed records. To support genuine time auditing, this proposal preserves original raw record but adds an append-only correction overlay. No completed record is physically deleted. Raw fields cannot be mutated by normal application commands. Standard metadata edits (notes/task) remain allowed; correction needed for interval or attribution. Correction actions:
+
+- Replace: provide effective start/end, commitment/role/task and reason; preview affected day/week/goal reports and overlaps. Validate as manual entry. Can shorten accidental long timer, move misclassified record, or fill details. Original remains inspectable.
+- Exclude: record reason why an erroneous raw session should not count (e.g., accidental timer). Effective record contributes zero; show excluded count and raw details in audit history. This is not a cancelled raw state.
+- Restore: explicitly create a new correction restoring original or prior effective version; validate against current intervals; cannot delete earlier correction.
+
+Correction requires completed raw session, expected current effective revision, explicit owner confirmation and nonblank reason. Save correction and command receipt in one server transaction; invalidate old and new reporting ranges. Repeated request ID is idempotent. Reject stale correction revisions; reload the current effective record and allow the owner to resubmit deliberately. No automatic audit correction based on long session, plan mismatch or inactivity. A corrected active timer must first be stopped; then correct its final record. A true forgotten interval is manual entry, not modifying unrelated records.
+
+## S-05 Overlap and duplicate handling
+
+A manual entry cannot ordinarily overlap known effective actuals. Imported historical records or explicitly reviewed historical corrections may contain overlaps. Do not auto-delete or truncate records based solely on their timestamps. Detect candidate overlapping intervals, expose both origins, isolate overlap as conflicting duration (08), and offer explicit correction/exclude/split workflow. To split a record, preserve raw source, correct first part and create linked manual record for remaining part in one transaction; audit reason and group ID. If identical-looking records are actually duplicates, owner chooses which to exclude. Distinguish adjacent intervals (not overlap). A resolution never attributes one second to two commitments. Until resolved, actual attribution is provisional on affected days.
+
+## S-06 Read model and edge cases
+
+Active session query returns the single authoritative active record. Completed query returns raw and effective projection, source, notes and audit chain. Null task is valid. Deleted task keeps snapshot; moving task does not move historic time. A session starting before midnight and ending after is stored once, sliced by queries (08). If save fails, do not announce successful start/stop; retain prior committed state and retry with command ID. If connectivity fails, do not queue a write or report success. A lost response is uncertain; check the command receipt or retry the same command ID when connected. The prior committed session remains recoverable. Stop before deactivating parent. Sign-out behavior in 14.
+
+## Acceptance
+
+At 17:00 start TARSR after internship: internship end == TARSR start, one active record and an atomic stop/start transaction. Kill app at 17:30 and open at 18:00: elapsed 1h from durable start. End at 18:00, correct to 17:45: raw end 18:00 remains; effective 45m. Excluding wrong record leaves raw history and increases unknown time. Midnight crossing stays one raw row. Invalid switch never closes current session.

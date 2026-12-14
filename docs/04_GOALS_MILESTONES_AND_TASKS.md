@@ -1,0 +1,33 @@
+# 04 — Goals, milestones, native tasks and delegation
+
+## T-01 Native task lifecycle [Retained + Expanded] — R1
+
+Create a task under an active commitment, optionally selecting compatible role. Fields: title, notes, date-only or timed deadline, estimated minutes, manual priority, optional goal/milestone when available. Task title is mandatory; estimate is optional and nonnegative. Unassigned inbox is not a commitment-less task: quick capture must still select a commitment; owner may explicitly create a triage commitment if desired. Default state `open`, priority `normal`. List active work grouped/filterable by commitment, role, status, deadline and priority; archived/completed tasks remain retrievable.
+
+Allowed transitions: open → in_progress/waiting/completed/archived; in_progress ↔ waiting/open; waiting → open/in_progress/completed/archived; completed or archived → open by explicit reopen/unarchive. Completion is a manual command, sets completed_at and removes from active work. An elapsed timer, expired plan block or passed due date MUST NOT complete a task. Marking a task complete while a timer references it does not stop the timer; offer independent stop/switch. No new live session may select a completed/archived/deleted task. Active session may retain the reference until stopped or changed.
+
+Edit title/notes/deadline/priority/estimate independently. Overdue = open/in-progress/waiting task with passed deadline; due date-only tasks become overdue after the end of their date in reporting timezone, timed deadlines at their instant. No due date = not overdue. Archive incomplete work without implying completion. Reopen retains history but clears current completed state. Delete only after explicit confirmation; tombstone remains in server history, all referencing sessions retain title snapshot and lose live task link; historical attribution and time stay unchanged. Detach or mark stale future plan links, goals and delegation references remain auditable. See 13 for atomicity and tombstones.
+
+Move task to another active commitment: choose compatible role/goal or clear incompatible associations, preserve deadline/status and task ID. Do not reclassify past session attribution. If active session references it, require stopping or detaching the task first. Existing future blocks become stale and require explicit replan; historical blocks remain untouched.
+
+## T-02 Goals and milestones [Expanded] — R2
+
+Goal is an outcome under a commitment; milestone is an intermediate result; task is an executable action. Goals have states draft/active/paused/achieved/abandoned. Create success criteria before activation, optional target date and progress mode. Example: GATE preparation goal → subject coverage milestone → study or practice task. Do not prepopulate subject names or syllabus. Milestone states open/in_progress/achieved/abandoned. Achieving a milestone or goal is explicit even if tasks are all complete. Pause/abandon does not delete or auto-complete children; affected tasks are marked for owner review. A goal with a deadline passed remains active/overdue until action.
+
+Progress modes: manual state only; count of achieved milestones (denominator excludes abandoned milestones and is shown); numeric metric (owner-defined unit and target, append-only set-value or increment events). A goal may display task counts separately, but completing trivial tasks cannot imply progress to an unrelated exam result. Zero denominator = not applicable. If numeric target is changed, report current target and preserve previous target in goal history. Goal/milestone removal is archival, not cascading hard delete. A task may exist independently of goals.
+
+## T-03 Delegation workflow [Expanded] — R2
+
+Task action decision: Do (owner executes), Delegate (another person is expected to execute), Review (owner evaluates work), Defer (owner postpones with reason/date). These are explicit decisions, not automatic categories. Delegate requires assignee label and expected follow-up date (optional if no agreed date), task state waiting. Delegation states requested/accepted/waiting_review/closed/withdrawn; owner updates based on real communication. Record handoff note and review criteria. No messaging or account creation. A return for changes moves delegation to accepted and task to waiting; completed deliverable is explicitly accepted then task completed/closed. Withdrawal clears delegation status and returns task to open. Follow-up due is derived, not new task automatically. Owner can create a separate review task explicitly and track their own review time; never log time worked by the assignee as owner time.
+
+## T-04 Recurring task templates [Expanded] — R2
+
+Owner explicitly defines recurrence (daily, selected weekdays, weekly, or monthly day with skip-invalid-date policy), start date, optional end date, timezone, role, estimate and due offset. Occurrences use unique `(template_id, occurrence_local_date)` IDs or uniqueness keys; generating twice must be idempotent. Materialize only a bounded horizon (default next 7 local dates, configurable) after owner enables the template; generation is user-authorized, not an AI or insight automatically inventing tasks. No retroactive flood for days missed while app closed; show missed dates and allow explicit backfill. Paused/inactive template or parent produces no new occurrences. Template edits affect future not-yet-created occurrences by default; existing tasks are changed only on explicit bulk action. Deleting a template does not delete tasks. Cancel occurrence via archive, remember unique key to prevent recreation. Recurrence processing is described in 12.
+
+## T-05 Task queries and completion metrics
+
+Return active tasks and optional archived view, grouped by stable commitment ID; count overdue, waiting, due today and planned tasks separately. Time per task only includes effective, compatible session attributions; unassigned/legacy task-change work cannot be guessed. For R1 the final task receives whole session time when changed in a live session (07), explicitly labeled. Task completion count uses completion event dates where available; count current completed tasks by completed_at otherwise and label as such. Reopening must not falsely generate multiple unique tasks completed in the same report; expose event count separately if needed.
+
+## Acceptance
+
+Create task without commitment fails; role/goal from another commitment fails; timer stop does not complete; deletion preserves title in history; moving task does not move historical time; delegated task waits until owner explicitly accepts; repeated recurrence processing produces one occurrence per date.
