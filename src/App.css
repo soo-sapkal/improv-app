@@ -1,0 +1,67 @@
+.boot {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+}
+
+.boot h1 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.boot__sub {
+  margin: 0.35rem 0 2rem;
+  opacity: 0.75;
+}
+
+.boot__checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.boot__checks li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 8px;
+}
+
+.boot__checks code {
+  font-size: 0.85em;
+  opacity: 0.8;
+  word-break: break-all;
+}
+
+.boot__mark {
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.boot__checks .ok .boot__mark {
+  color: #16a34a;
+}
+
+.boot__checks .bad .boot__mark {
+  color: #dc2626;
+}
+
+.boot__warn {
+  margin-top: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid #d97706;
+  background: color-mix(in srgb, #d97706 12%, transparent);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.boot__hint {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}

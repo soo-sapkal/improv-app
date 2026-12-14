@@ -1,0 +1,42 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Secrets — never commit real keys
+.env
+.env.*
+!.env.example
+
+# graphify generated artefacts (regenerate with: npm run graph:build)
+graphify-out/.graphify_*
+graphify-out/graph.html
+graphify-out/graph.svg
+graphify-out/graph.graphml
+graphify-out/obsidian/
+graphify-out/wiki/
+graphify-out/cypher.txt
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

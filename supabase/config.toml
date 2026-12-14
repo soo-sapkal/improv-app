@@ -1,0 +1,60 @@
+# Supabase project configuration — improv-app
+# project-id: juqxkbetteivkecggwkp
+#
+# Used by the Supabase CLI for local development (`supabase start`) and for
+# pushing migrations to the hosted project (`supabase db push`).
+# Spec reference: docs/13_ARCHITECTURE_ONLINE_PWA.md, docs/14_SECURITY_SETTINGS_AND_DATA.md
+
+project_id = "improv-app"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+# Never seed fictional time logs, targets or schedules.
+# docs/00_README.md "Implementation guardrails" and docs/03 C-04.
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+# Single provisioned owner. No registration, invitations or social login (14/X-08).
+enable_signup = false
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+
+[auth.email]
+enable_signup = false
+double_confirm_changes = true
+enable_confirmations = false
+max_frequency = "1m"
+otp_length = 6
+otp_expiry = 3600
+
+[realtime]
+enabled = true
+# Realtime is optional and never required for correctness (13/X-03).
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[analytics]
+enabled = false
+
+[inbucket]
+enabled = true
+port = 54324
